@@ -1,5 +1,7 @@
 #pragma once
 
+#include "random.hpp"
+
 // Everything needed to continue a game, and nothing else.
 struct State {
     int  hunter_room;     // 0 Hall, 1 Kitchen, 2 Study, 3 Library
@@ -29,3 +31,6 @@ struct Rules {
 // Is this action allowed right now? Only answers, never changes the state.
 bool hunter_can(const State& state, int action, const Rules& rules);
 bool ghost_can(const State& state, int action, const Rules& rules);
+
+// Steps 1 and 2 of a turn: the ghost acts, and a room may creak.
+void ghost_acts(State& state, int action, const Rules& rules, Random& random);

@@ -1,5 +1,7 @@
 #include "game.hpp"
 
+#include <cassert>
+
 // Rules needs no name here, because no hunter action depends on it yet.
 bool hunter_can(const State& state, int action, const Rules&) {
     switch (action) {
@@ -21,4 +23,17 @@ bool ghost_can(const State& state, int action, const Rules& rules) {
         return rules.ghost_can_fake && room != state.ghost_room;
     }
     return false;                               // no such action
+}
+
+void ghost_acts(State& state, int action, const Rules& rules, Random& random) {
+    assert(ghost_can(state, action, rules));    // an illegal action stops the program
+
+    state.last_creak = -1;                      // silence, unless something creaks below
+
+    if (action == 1 || action == 2) {           // move: 1 horizontally, 2 vertically
+        state.ghost_room = state.ghost_room ^ action;
+        if (random.chance(rules.creak_chance)) state.last_creak = state.ghost_room;
+    } else if (action >= 3) {                   // fake: always creaks, the ghost stays put
+        state.last_creak = action - 3;
+    }
 }
