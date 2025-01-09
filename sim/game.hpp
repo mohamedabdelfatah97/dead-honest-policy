@@ -34,3 +34,8 @@ bool ghost_can(const State& state, int action, const Rules& rules);
 
 // Steps 1 and 2 of a turn: the ghost acts, and a room may creak.
 void ghost_acts(State& state, int action, const Rules& rules, Random& random);
+
+enum class Result { Running, HunterWins, GhostWins };
+
+// Steps 3 to 7 of a turn: the hunter acts, then we check who won.
+Result hunter_acts(State& state, int action, const Rules& rules, Random& random);

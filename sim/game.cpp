@@ -37,3 +37,48 @@ void ghost_acts(State& state, int action, const Rules& rules, Random& random) {
         state.last_creak = action - 3;
     }
 }
+
+Result hunter_acts(State& state, int action, const Rules& rules, Random& random) {
+    assert(hunter_can(state, action, rules));
+
+    state.hunter_last = action;
+    state.frightened  = false;
+    state.photo_hit   = false;
+
+    // Step 3: the hunter acts.
+    if (action == 1 || action == 2) state.hunter_room = state.hunter_room ^ action;
+    if (action == 3) state.candle[state.hunter_room] = true;
+
+    bool ghost_here = state.ghost_gone == 0 && state.ghost_room == state.hunter_room;
+    if (action == 4) {
+        state.film -= 1;
+        state.photo_hit = ghost_here;
+    }
+
+    // Step 4: win check. It comes before the fright, so the last candle always wins.
+    if (state.candle[0] && state.candle[1] && state.candle[2] && state.candle[3]) {
+        return Result::HunterWins;
+    }
+
+    // Step 5: fright check. A photo protects the hunter.
+    if (ghost_here && action != 4) {
+        state.courage -= 1;
+        state.frightened = true;
+        if (state.courage == 0) return Result::GhostWins;
+    }
+
+    // Step 6: ghost absence. The turn of the hit itself isn't counted down.
+    if (state.photo_hit) {
+        state.ghost_gone = rules.gone_turns;
+    } else if (state.ghost_gone > 0) {
+        state.ghost_gone -= 1;
+        if (state.ghost_gone == 0) {
+            state.ghost_room = state.hunter_room ^ (1 + random.below(3));   // any other room
+        }
+    }
+
+    // Step 7: the turn counter.
+    state.turn += 1;
+    if (state.turn >= rules.turn_limit) return Result::GhostWins;
+    return Result::Running;
+}

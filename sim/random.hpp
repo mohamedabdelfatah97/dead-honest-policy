@@ -14,4 +14,9 @@ struct Random {
         double number = (engine() >> 11) * 0x1.0p-53;   // from 0 up to, not including, 1
         return number < p;
     }
+
+    // A whole number from 0 to n - 1, all equally likely.
+    int below(int n) {
+        return static_cast<int>(engine() % n);
+    }
 };
