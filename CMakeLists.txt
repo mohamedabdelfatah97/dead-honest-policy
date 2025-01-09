@@ -12,4 +12,4 @@ endif()
 
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-add_executable(ghost sim/main.cpp)
+add_executable(ghost sim/main.cpp sim/game.cpp)

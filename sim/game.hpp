@@ -25,3 +25,7 @@ struct Rules {
     bool   ghost_can_fake  = true;
     bool   hunter_can_hear = true;
 };
+
+// Is this action allowed right now? Only answers, never changes the state.
+bool hunter_can(const State& state, int action, const Rules& rules);
+bool ghost_can(const State& state, int action, const Rules& rules);
