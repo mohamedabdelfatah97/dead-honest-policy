@@ -14,3 +14,4 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_executable(ghost sim/main.cpp sim/game.cpp)
 add_executable(tests tests/test_game.cpp sim/game.cpp)
+add_executable(play sim/play.cpp sim/game.cpp)
