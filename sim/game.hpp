@@ -39,3 +39,6 @@ enum class Result { Running, HunterWins, GhostWins };
 
 // Steps 3 to 7 of a turn: the hunter acts, then we check who won.
 Result hunter_acts(State& state, int action, const Rules& rules, Random& random);
+
+// A fresh game: the hunter in the Hall, the ghost in room 1, 2 or 3.
+State new_game(const Rules& rules, Random& random);

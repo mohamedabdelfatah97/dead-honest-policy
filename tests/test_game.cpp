@@ -1,4 +1,5 @@
 #include <iostream>
+#include <vector>
 
 #include "../sim/game.hpp"
 
@@ -141,6 +142,129 @@ void test_third_fright() {
     CHECK(state.courage == 0);
 }
 
+// Test 8: after a hit on turn 3, the ghost is gone for turns 4, 5 and 6.
+void test_ghost_absence() {
+    Rules rules;
+    Random random(1);
+    State state = start(0);
+    state.turn = 2;                             // two turns played, so this is turn 3
+    hunter_acts(state, 4, rules, random);
+
+    for (int turn = 4; turn <= 6; ++turn) {
+        CHECK(state.ghost_gone > 0);
+        CHECK(ghost_can(state, 0, rules));
+        for (int action = 1; action < 7; ++action) {
+            CHECK(ghost_can(state, action, rules) == false);
+        }
+        ghost_acts(state, 0, rules, random);
+        hunter_acts(state, 0, rules, random);
+    }
+    CHECK(state.ghost_gone == 0);               // back before turn 7
+}
+
+// Test 9: the ghost never returns to the hunter's room. The others are equally likely.
+void test_ghost_return() {
+    Rules rules;
+    Random random(1);
+    int returns[4] = {0, 0, 0, 0};
+    for (int i = 0; i < 10000; ++i) {
+        State state = start(0);
+        state.hunter_room = 2;
+        state.ghost_gone  = 1;                  // it comes back at the end of this turn
+        hunter_acts(state, 0, rules, random);
+        returns[state.ghost_room] += 1;
+    }
+    std::cout << "returns to rooms 0 to 3: " << returns[0] << ' ' << returns[1] << ' '
+              << returns[2] << ' ' << returns[3] << '\n';
+    CHECK(returns[2] == 0);
+    for (int room : {0, 1, 3}) CHECK(returns[room] > 3130 && returns[room] < 3530);
+}
+
+// Test 12: 20 turns without a winner, and the ghost wins.
+void test_turn_limit() {
+    Rules rules;
+    Random random(1);
+    State state = start(3);
+    for (int turn = 1; turn <= 19; ++turn) {
+        CHECK(hunter_acts(state, 0, rules, random) == Result::Running);
+    }
+    CHECK(hunter_acts(state, 0, rules, random) == Result::GhostWins);
+    CHECK(state.turn == 20);
+}
+
+// Plays one game with random legal actions and writes down everything that happens.
+std::vector<int> play_random_game(int seed) {
+    Rules rules;
+    Random random(seed);
+    State state = new_game(rules, random);
+    std::vector<int> log = {state.ghost_room};
+    Result result = Result::Running;
+
+    while (result == Result::Running) {
+        int ghost_action = random.below(7);
+        while (ghost_can(state, ghost_action, rules) == false) ghost_action = random.below(7);
+        ghost_acts(state, ghost_action, rules, random);
+
+        int hunter_action = random.below(5);
+        while (hunter_can(state, hunter_action, rules) == false) hunter_action = random.below(5);
+        result = hunter_acts(state, hunter_action, rules, random);
+
+        for (int value : {ghost_action, state.last_creak, hunter_action, state.ghost_room,
+                          state.hunter_room, state.courage, state.film, state.ghost_gone}) {
+            log.push_back(value);
+        }
+    }
+    log.push_back(static_cast<int>(result));
+    return log;
+}
+
+// Test 13: the same seed gives the same game, and other seeds give other games.
+void test_same_seed() {
+    for (int seed = 0; seed < 100; ++seed) {
+        CHECK(play_random_game(seed) == play_random_game(seed));
+    }
+    CHECK(play_random_game(1) != play_random_game(2));
+}
+
+// Test 14: the example game in docs/rules.md, row by row.
+void test_example_game() {
+    struct Row { int ghost, creak, hunter, courage, film, candles; };
+    const Row rows[8] = {
+        {2,  1, 3, 3, 3, 1},                    // hunter lights the Hall
+        {0, -1, 1, 2, 3, 1},                    // walks into the ghost: fright
+        {0, -1, 4, 2, 2, 1},                    // photo: hit
+        {0, -1, 3, 2, 2, 2},                    // lights the Kitchen
+        {0, -1, 2, 2, 2, 2},                    // moves to the Library
+        {0, -1, 3, 2, 2, 3},                    // lights the Library
+        {5,  2, 1, 2, 2, 3},                    // the ghost fakes a creak in the Study
+        {2,  2, 3, 2, 2, 4},                    // the ghost really comes, but the hunter wins
+    };
+    Rules rules;
+    rules.creak_chance = 1.0;                   // in the example, every move creaks
+    Random random(1);
+    State state = start(3);
+
+    for (int i = 0; i < 8; ++i) {
+        const Row& row = rows[i];
+        ghost_acts(state, row.ghost, rules, random);
+        CHECK(state.last_creak == row.creak);
+
+        Result result = hunter_acts(state, row.hunter, rules, random);
+        int candles = state.candle[0] + state.candle[1] + state.candle[2] + state.candle[3];
+        CHECK(state.courage == row.courage);
+        CHECK(state.film == row.film);
+        CHECK(candles == row.candles);
+        CHECK(state.frightened == (i == 1));
+        CHECK(state.photo_hit == (i == 2));
+        CHECK(result == (i == 7 ? Result::HunterWins : Result::Running));
+
+        if (i == 5) {
+            CHECK(state.ghost_gone == 0);
+            state.ghost_room = 0;               // in the example, it returns to the Hall
+        }
+    }
+}
+
 int main() {
     test_ghost_move();
     test_ghost_fake();
@@ -151,6 +275,11 @@ int main() {
     test_walk_into_ghost();
     test_photo();
     test_third_fright();
+    test_ghost_absence();
+    test_ghost_return();
+    test_turn_limit();
+    test_same_seed();
+    test_example_game();
 
     if (failed == 0) std::cout << "all tests passed\n";
     return failed == 0 ? 0 : 1;

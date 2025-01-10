@@ -82,3 +82,12 @@ Result hunter_acts(State& state, int action, const Rules& rules, Random& random)
     if (state.turn >= rules.turn_limit) return Result::GhostWins;
     return Result::Running;
 }
+
+State new_game(const Rules& rules, Random& random) {
+    State state{};                              // hunter in the Hall, all candles unlit
+    state.ghost_room = 1 + random.below(3);
+    state.courage    = rules.courage;
+    state.film       = rules.film;
+    state.last_creak = -1;
+    return state;
+}
