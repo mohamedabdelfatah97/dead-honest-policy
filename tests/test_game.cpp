@@ -265,7 +265,41 @@ void test_example_game() {
     }
 }
 
+int count_hunter_actions(const State& state, const Rules& rules) {
+    int count = 0;
+    for (int action = 0; action < 5; ++action) count += hunter_can(state, action, rules);
+    return count;
+}
+
+int count_ghost_actions(const State& state, const Rules& rules) {
+    int count = 0;
+    for (int action = 0; action < 7; ++action) count += ghost_can(state, action, rules);
+    return count;
+}
+
+// Step 1.2: how many actions are legal. These checks used to be in main.cpp.
+void test_legal_actions() {
+    Rules rules;
+    State state = start(3);
+    CHECK(count_hunter_actions(state, rules) == 5);
+    CHECK(count_ghost_actions(state, rules) == 6);
+
+    State used_up = state;
+    used_up.candle[0] = true;
+    used_up.film      = 0;
+    CHECK(count_hunter_actions(used_up, rules) == 3);
+
+    State gone = state;
+    gone.ghost_gone = 3;
+    CHECK(count_ghost_actions(gone, rules) == 1);
+
+    Rules honest = rules;
+    honest.ghost_can_fake = false;
+    CHECK(count_ghost_actions(state, honest) == 3);
+}
+
 int main() {
+    test_legal_actions();
     test_ghost_move();
     test_ghost_fake();
     test_ghost_silent();

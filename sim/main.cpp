@@ -1,48 +1,69 @@
-#include <iostream>
+#include <cmath>
+#include <cstdio>
 
-#include "game.hpp"
+#include "bots.hpp"
 
-// How many of the hunter's five actions are allowed right now?
-int count_hunter_actions(const State& state, const Rules& rules) {
-    int count = 0;
-    for (int action = 0; action < 5; ++action) {
-        if (hunter_can(state, action, rules)) ++count;
-    }
-    return count;
-}
+using GhostBot  = int (*)(const State&, const Rules&, Random&);
+using HunterBot = int (*)(const State&, const Rules&, Random&, Memory&);
 
-// How many of the ghost's seven actions are allowed right now?
-int count_ghost_actions(const State& state, const Rules& rules) {
-    int count = 0;
-    for (int action = 0; action < 7; ++action) {
-        if (ghost_can(state, action, rules)) ++count;
-    }
-    return count;
-}
+// One pairing, with the reference numbers from the plan.
+struct Pairing {
+    const char* hunter_name;
+    HunterBot   hunter;
+    const char* ghost_name;
+    GhostBot    ghost;
+    double      expected_wins;
+    double      expected_turns;
+};
+
+const Pairing pairings[] = {
+    {"Random",   hunter_random,   "Random",       ghost_random, 0.040, 14.46},
+    {"Random",   hunter_random,   "Honest",       ghost_honest, 0.039, 14.35},
+    {"Random",   hunter_random,   "Chaser",       ghost_chaser, 0.015, 11.58},
+    {"Random",   hunter_random,   "Camper",       ghost_camper, 0.033, 14.45},
+    {"Random",   hunter_random,   "Chaser+fakes", ghost_faker,  0.023, 12.15},
+    {"Lighter",  hunter_lighter,  "Random",       ghost_random, 0.868,  6.72},
+    {"Lighter",  hunter_lighter,  "Honest",       ghost_honest, 0.826,  6.63},
+    {"Lighter",  hunter_lighter,  "Chaser",       ghost_chaser, 0.332,  5.66},
+    {"Lighter",  hunter_lighter,  "Camper",       ghost_camper, 1.000,  7.00},
+    {"Lighter",  hunter_lighter,  "Chaser+fakes", ghost_faker,  0.700,  6.40},
+    {"Listener", hunter_listener, "Random",       ghost_random, 0.918,  8.37},
+    {"Listener", hunter_listener, "Honest",       ghost_honest, 0.957,  7.85},
+    {"Listener", hunter_listener, "Chaser",       ghost_chaser, 0.995,  9.04},
+    {"Listener", hunter_listener, "Camper",       ghost_camper, 1.000,  7.00},
+    {"Listener", hunter_listener, "Chaser+fakes", ghost_faker,  0.989,  9.03},
+};
 
 int main() {
+    const int games = 100000;
     Rules rules;
-    State state{};                  // {} sets everything to zero
+    int wrong = 0;
 
-    state.hunter_room = 0;          // the hunter starts in the Hall
-    state.ghost_room  = 3;          // the Library, fixed until we add randomness
-    state.courage     = rules.courage;
-    state.film        = rules.film;
-    state.last_creak  = -1;         // silence, because 0 would mean the Hall
+    std::printf("%-9s %-13s %6s %6s %7s %7s\n", "Hunter", "Ghost", "wins", "plan", "turns", "plan");
+    for (const Pairing& pair : pairings) {
+        Random random(1);
+        int wins  = 0;
+        int turns = 0;
 
-    std::cout << "hunter at the start: " << count_hunter_actions(state, rules) << " (expect 5)\n";
-    std::cout << "ghost at the start:  " << count_ghost_actions(state, rules) << " (expect 6)\n";
+        for (int game = 0; game < games; ++game) {
+            State  state  = new_game(rules, random);
+            Memory memory;
+            Result result = Result::Running;
+            while (result == Result::Running) {
+                ghost_acts(state, pair.ghost(state, rules, random), rules, random);
+                result = hunter_acts(state, pair.hunter(state, rules, random, memory), rules, random);
+                ++turns;
+            }
+            if (result == Result::HunterWins) ++wins;
+        }
 
-    State used_up = state;
-    used_up.candle[0] = true;       // the Hall candle is lit
-    used_up.film      = 0;          // and the film is used up
-    std::cout << "candle lit, no film: " << count_hunter_actions(used_up, rules) << " (expect 3)\n";
-
-    State gone = state;
-    gone.ghost_gone = 3;
-    std::cout << "ghost gone:          " << count_ghost_actions(gone, rules) << " (expect 1)\n";
-
-    Rules honest = rules;
-    honest.ghost_can_fake = false;
-    std::cout << "faking turned off:   " << count_ghost_actions(state, honest) << " (expect 3)\n";
+        double win_rate = double(wins) / games;
+        bool   ok       = std::abs(win_rate - pair.expected_wins) <= 0.005;
+        if (ok == false) ++wrong;
+        std::printf("%-9s %-13s %6.3f %6.3f %7.2f %7.2f  %s\n", pair.hunter_name, pair.ghost_name,
+                    win_rate, pair.expected_wins, double(turns) / games, pair.expected_turns,
+                    ok ? "ok" : "WRONG");
+    }
+    std::printf("%d of 15 pairings are wrong\n", wrong);
+    return wrong == 0 ? 0 : 1;
 }
