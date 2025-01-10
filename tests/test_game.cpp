@@ -1,7 +1,8 @@
 #include <iostream>
 #include <vector>
 
-#include "../sim/game.hpp"
+#include "../sim/bots.hpp"
+#include "../sim/views.hpp"
 
 int failed = 0;
 
@@ -298,6 +299,91 @@ void test_legal_actions() {
     CHECK(count_ghost_actions(state, honest) == 3);
 }
 
+std::vector<float> see_as_hunter(const State& state, const Rules& rules) {
+    std::vector<float> view(hunter_view_size);
+    hunter_view(state, rules, view.data());
+    return view;
+}
+
+std::vector<float> see_as_ghost(const State& state, const Rules& rules) {
+    std::vector<float> view(ghost_view_size);
+    ghost_view(state, rules, view.data());
+    return view;
+}
+
+// The most important test: the ghost's room must never change what the hunter sees.
+void test_no_leak() {
+    Rules rules;
+    Random random(1);
+    Memory memory;
+    int checked = 0;
+    for (int game = 0; game < 1000; ++game) {
+        State state = new_game(rules, random);
+        Result result = Result::Running;
+        while (result == Result::Running) {
+            ghost_acts(state, ghost_random(state, rules, random), rules, random);
+            for (int room = 0; room < 4; ++room) {
+                State other = state;
+                other.ghost_room = room;
+                CHECK(see_as_hunter(other, rules) == see_as_hunter(state, rules));
+                CHECK((see_as_ghost(other, rules) == see_as_ghost(state, rules)) == (room == state.ghost_room));
+                ++checked;
+            }
+            result = hunter_acts(state, hunter_random(state, rules, random, memory), rules, random);
+        }
+    }
+    std::cout << "leak checks: " << checked << '\n';
+}
+
+// A real creak and a fake one in the same room must look the same to the hunter.
+void test_fake_looks_real() {
+    Rules rules;
+    rules.creak_chance = 1.0;
+    Random random(1);
+    State real = start(1);
+    ghost_acts(real, 2, rules, random);         // really moves from the Kitchen to the Library
+    State fake = start(1);
+    ghost_acts(fake, 6, rules, random);         // stays in the Kitchen, fakes the Library
+    CHECK(real.ghost_room == 3 && fake.ghost_room == 1);
+    CHECK(see_as_hunter(real, rules) == see_as_hunter(fake, rules));
+}
+
+// Every number sits in the right place.
+void test_view_values() {
+    Rules rules;
+    State state = start(3);
+    state.hunter_room = 1;
+    state.candle[0]   = true;
+    state.courage     = 2;
+    state.film        = 1;
+    state.ghost_gone  = 3;
+    state.turn        = 5;
+    state.last_creak  = 2;
+    state.hunter_last = 4;
+    state.photo_hit   = true;
+    std::vector<float> expected = {
+        0, 1, 0, 0,                             // hunter in the Kitchen
+        1, 0, 0, 0,                             // the Hall candle is lit
+        2 / 3.0f, 1 / 3.0f, 1, 0.25f,           // courage, film, ghost gone, turn
+        0, 1,                                   // not frightened, photo hit
+        0, 0, 0, 0, 1,                          // last action: photo
+        0, 0, 0, 1, 0,                          // creak in the Study
+    };
+    CHECK(see_as_hunter(state, rules) == expected);
+
+    std::vector<float> ghost_expected = expected;
+    ghost_expected.insert(ghost_expected.end(), {0, 0, 0, 1});   // ghost's room: Library
+    CHECK(see_as_ghost(state, rules) == ghost_expected);
+
+    // A deaf hunter always gets "silence", but the ghost still knows.
+    Rules deaf = rules;
+    deaf.hunter_can_hear = false;
+    expected[19] = 1;
+    expected[22] = 0;
+    CHECK(see_as_hunter(state, deaf) == expected);
+    CHECK(see_as_ghost(state, deaf) == ghost_expected);
+}
+
 int main() {
     test_legal_actions();
     test_ghost_move();
@@ -314,6 +400,9 @@ int main() {
     test_turn_limit();
     test_same_seed();
     test_example_game();
+    test_no_leak();
+    test_fake_looks_real();
+    test_view_values();
 
     if (failed == 0) std::cout << "all tests passed\n";
     return failed == 0 ? 0 : 1;
