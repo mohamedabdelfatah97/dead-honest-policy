@@ -1,0 +1,20 @@
+{
+  "trained_against": "chaser-with-fakes",
+  "memory": false,
+  "seed": 3,
+  "commit": "f20d671",
+  "settings": {
+    "updates": 60,
+    "games": 2048,
+    "learning_rate": 0.001,
+    "clip": 0.2,
+    "passes": 3,
+    "parts": 4,
+    "gamma": 1.0,
+    "gae_lambda": 0.95,
+    "entropy": 0.02,
+    "max_gradient": 0.5
+  },
+  "wins_against_chaser": 0.9996,
+  "wins_against_chaser_with_fakes": 0.9981
+}
