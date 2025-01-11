@@ -1,0 +1,19 @@
+{
+  "seed": 1,
+  "commit": "5d95d0f",
+  "settings": {
+    "updates": 200,
+    "games": 2048,
+    "learning_rate": 0.001,
+    "clip": 0.2,
+    "passes": 3,
+    "parts": 4,
+    "gamma": 1.0,
+    "gae_lambda": 0.95,
+    "entropy": 0.02,
+    "max_gradient": 0.5
+  },
+  "final_wins": 0.9837,
+  "final_turns": 9.33,
+  "seconds": 13
+}
