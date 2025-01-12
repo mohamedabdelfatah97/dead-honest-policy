@@ -1,0 +1,20 @@
+{
+  "can_fake": true,
+  "seed": 3,
+  "commit": "f067069",
+  "settings": {
+    "updates": 60,
+    "games": 2048,
+    "learning_rate": 0.001,
+    "clip": 0.2,
+    "passes": 3,
+    "parts": 4,
+    "gamma": 1.0,
+    "gae_lambda": 0.95,
+    "entropy": 0.02,
+    "max_gradient": 0.5,
+    "ghost_updates": 60
+  },
+  "final_hunter_wins": 0.0159,
+  "final_fake_share": 0.6586
+}
