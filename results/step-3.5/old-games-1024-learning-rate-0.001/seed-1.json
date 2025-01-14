@@ -1,0 +1,22 @@
+{
+  "seed": 1,
+  "commit": "b6a4986",
+  "settings": {
+    "updates": 300,
+    "games": 2048,
+    "learning_rate": 0.001,
+    "clip": 0.2,
+    "passes": 3,
+    "parts": 4,
+    "gamma": 1.0,
+    "gae_lambda": 0.95,
+    "entropy": 0.02,
+    "max_gradient": 0.5,
+    "old_games": 1024
+  },
+  "hunter_wins": 0.2279,
+  "lowest": 0.0107,
+  "highest": 0.3398,
+  "fake_share": 0.3546,
+  "hunter_wins_against_chaser_with_fakes": 0.9707
+}
