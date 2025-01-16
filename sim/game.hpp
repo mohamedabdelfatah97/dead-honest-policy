@@ -26,6 +26,7 @@ struct Rules {
     double creak_chance    = 0.8;
     bool   ghost_can_fake  = true;
     bool   hunter_can_hear = true;
+    bool   fakes_are_heard = true;   // false: a fake costs the turn but makes no sound
 };
 
 // Is this action allowed right now? Only answers, never changes the state.

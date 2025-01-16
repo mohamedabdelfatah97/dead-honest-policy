@@ -33,7 +33,7 @@ void ghost_acts(State& state, int action, const Rules& rules, Random& random) {
     if (action == 1 || action == 2) {           // move: 1 horizontally, 2 vertically
         state.ghost_room = state.ghost_room ^ action;
         if (random.chance(rules.creak_chance)) state.last_creak = state.ghost_room;
-    } else if (action >= 3) {                   // fake: always creaks, the ghost stays put
+    } else if (action >= 3 && rules.fakes_are_heard) {   // fake: always creaks, the ghost stays put
         state.last_creak = action - 3;
     }
 }

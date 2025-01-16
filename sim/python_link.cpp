@@ -26,7 +26,8 @@ NB_MODULE(ghost_house, m) {
         .def_rw("gone_turns", &Rules::gone_turns)
         .def_rw("creak_chance", &Rules::creak_chance)
         .def_rw("ghost_can_fake", &Rules::ghost_can_fake)
-        .def_rw("hunter_can_hear", &Rules::hunter_can_hear);
+        .def_rw("hunter_can_hear", &Rules::hunter_can_hear)
+        .def_rw("fakes_are_heard", &Rules::fakes_are_heard);
 
     nb::class_<Batch>(m, "Batch")
         .def(nb::init<int, const Rules&>())

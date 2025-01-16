@@ -348,6 +348,24 @@ void test_fake_looks_real() {
     CHECK(see_as_hunter(real, rules) == see_as_hunter(fake, rules));
 }
 
+// With fakes_are_heard off, a fake is the same as staying silent, for both players.
+void test_silent_fake() {
+    Rules rules;
+    rules.fakes_are_heard = false;
+    Random random(1);
+    for (int room = 0; room < 3; ++room) {
+        State fake = start(3);
+        CHECK(ghost_can(fake, 3 + room, rules));    // the button still works
+        ghost_acts(fake, 3 + room, rules, random);
+        State silent = start(3);
+        ghost_acts(silent, 0, rules, random);
+        CHECK(fake.ghost_room == 3);
+        CHECK(fake.last_creak == -1);
+        CHECK(see_as_hunter(fake, rules) == see_as_hunter(silent, rules));
+        CHECK(see_as_ghost(fake, rules) == see_as_ghost(silent, rules));
+    }
+}
+
 // Every number sits in the right place.
 void test_view_values() {
     Rules rules;
@@ -402,6 +420,7 @@ int main() {
     test_example_game();
     test_no_leak();
     test_fake_looks_real();
+    test_silent_fake();
     test_view_values();
 
     if (failed == 0) std::cout << "all tests passed\n";
