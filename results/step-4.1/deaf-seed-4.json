@@ -1,0 +1,23 @@
+{
+  "version": "deaf",
+  "seed": 4,
+  "commit": "2b81301",
+  "device": "cuda",
+  "settings": {
+    "updates": 1000,
+    "games": 2048,
+    "learning_rate": 0.001,
+    "clip": 0.2,
+    "passes": 3,
+    "parts": 4,
+    "gamma": 1.0,
+    "gae_lambda": 0.95,
+    "entropy": 0.0,
+    "max_gradient": 0.5,
+    "pull": 0.2
+  },
+  "hunter_wins": 0.291,
+  "lowest": 0.1787,
+  "highest": 0.4126,
+  "fake_share": 0.0
+}
