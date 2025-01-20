@@ -73,6 +73,11 @@ def play(ghost, hunter, batch, seed):
         ghost_step = half_turn(ghost, batch.ghost_view, batch.ghost_legal, 28, 7)
         batch.ghost_act(ghost_step["action"].numpy().astype(np.int32))
         hunter_step = half_turn(hunter, batch.hunter_view, batch.hunter_legal, 24, 5)
+        # What the hunter's value network may see during training: also the ghost's room now.
+        after = np.zeros((games, 28), np.float32)
+        batch.ghost_view(after)
+        room = torch.from_numpy(after[:, 24:]) * ghost_step["legal"][:, 1:2]   # empty while it's gone
+        hunter_step["everything"] = torch.cat([hunter_step["view"], room], 1)
         batch.hunter_act(hunter_step["action"].numpy().astype(np.int32), reward, done)
 
         reward = torch.from_numpy(reward)
