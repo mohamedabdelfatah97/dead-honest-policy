@@ -1,0 +1,261 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dead Honest Policy</title>
+<style>body{margin:0;background:#05070d;display:grid;place-items:center;min-height:100vh}canvas{width:min(100vw,100vh)}</style>
+<canvas id="screen" width="1080" height="1080"></canvas>
+<script>
+// Plays a saved game in the 3D house. house.glsl draws the picture, this file moves everything.
+// ?clip=lie, before or after. With &record=20&wide=720 it sends 20 pictures
+// a second, 720 points wide, to film_games.py instead.
+const ask = new URLSearchParams(location.search), clip = ask.get('clip') || 'lie', record = +ask.get('record')
+const names = ['Hall', 'Kitchen', 'Study', 'Library'], side = 1080
+const colours = {real: [1, .72, .2], fake: [1, .16, .24], unknown: [.75, .88, 1]}
+const facing = .55, tilt = .88, far = 24, target = [.1, -.35, .25], zoom = 3.3       // the camera
+const screen = document.getElementById('screen'), pen = screen.getContext('2d')
+const picture = document.createElement('canvas')
+picture.width = picture.height = side
+const gl = picture.getContext('webgl2', {preserveDrawingBuffer: true})
+let program
+
+const centre = room => [room % 2 ? 2.1 : -2.1, room > 1 ? 2.1 : -2.1]
+const spot = (room, who) => { const [x, z] = centre(room), s = who == 'robot' ? -1 : 1; return [x + s * .66, z - s * .41] }
+const ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k
+const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
+
+function start(source) {
+  const part = (type, code) => {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, code); gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    return shader
+  }
+  program = gl.createProgram()
+  gl.attachShader(program, part(gl.VERTEX_SHADER, `#version 300 es
+    void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}`))
+  gl.attachShader(program, part(gl.FRAGMENT_SHADER, source.replace('float;', 'float;\n#define AA 2\n')))
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+}
+
+// ---- drawing one picture ----
+const say = (words, x, y, size, colour, where = 'left', weight = 600) => {
+  pen.font = `${weight} ${size}px Ubuntu, "Segoe UI", "Helvetica Neue", sans-serif`
+  pen.textAlign = where; pen.fillStyle = colour; pen.fillText(words, x, y)
+}
+function camera(s) {
+  const wobble = s.shake * .09, eye = [target[0] + far * Math.sin(facing) * Math.cos(tilt) + wobble * Math.sin(s.time * 71),
+    target[1] + far * Math.sin(tilt) + wobble * Math.sin(s.time * 93), target[2] + far * Math.cos(facing) * Math.cos(tilt)]
+  return eye
+}
+function onScreen(x, y, z) {                    // where a point of the house lands in the picture
+  const eye = [target[0] + far * Math.sin(facing) * Math.cos(tilt), target[1] + far * Math.sin(tilt), target[2] + far * Math.cos(facing) * Math.cos(tilt)]
+  const unit = v => v.map(n => n / Math.hypot(...v)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const f = unit(target.map((n, i) => n - eye[i])), r = unit([-f[2], 0, f[0]])
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], d = [x - eye[0], y - eye[1], z - eye[2]]
+  const deep = dot(d, f) / zoom
+  return [side / 2 * (1 + dot(d, r) / deep), side / 2 * (1 - dot(d, u) / deep)]
+}
+function heart(x, y, colour) {
+  pen.fillStyle = colour; pen.beginPath(); pen.moveTo(x, y + 15)
+  pen.bezierCurveTo(x - 28, y - 4, x - 13, y - 23, x, y - 8); pen.bezierCurveTo(x + 13, y - 23, x + 28, y - 4, x, y + 15); pen.fill()
+}
+function draw(s) {
+  const set = (name, ...v) => gl[`uniform${v.length}f`](gl.getUniformLocation(program, name), ...v)
+  set('size', side, side); set('time', s.time); set('eye', ...camera(s)); set('target', ...target); set('zoom', zoom)
+  set('candles', ...s.candles); set('robot', s.robot[0], s.jump, s.robot[1], s.look)
+  set('robotMood', s.ears - s.look, s.listen, s.fear, s.walking)
+  set('ghost', s.ghost[0], .16 + .07 * Math.sin(s.time * 2.2), s.ghost[1], s.ghostLook); set('ghostMood', s.seen, s.scare, 0, 0)
+  set('creak', s.creak[0], s.creak[1], s.ring, s.loud); set('creakColour', ...s.colour); set('voice', ...s.voice); set('flash', ...s.flash)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+  pen.drawImage(picture, 0, 0)
+
+  for (let room = 0; room < 4; room++) {
+    const [x, z] = centre(room), [px, py] = onScreen(...[[-4.2, 2.95, -2.1], [2.1, 2.95, -4.2], [-4.2, 2.95, 2.1], [4.75, .1, 2.35]][room])
+    say(names[room], px, py, 23, 'rgba(220,226,250,.62)', room == 3 ? 'left' : 'center', 500)
+  }
+  if (s.tag > .01) {                            // the word above a creak
+    const [x, y] = onScreen(s.creak[0], 2.1, s.creak[1]), rgb = s.colour.map(c => Math.round(255 * Math.min(1, c * .9 + .1)))
+    pen.globalAlpha = s.tag
+    pen.font = '700 30px Ubuntu, "Segoe UI", sans-serif'
+    const wide = pen.measureText(s.word).width + 36
+    pen.fillStyle = 'rgba(8,10,20,.82)'; pen.strokeStyle = `rgb(${rgb})`; pen.lineWidth = 3
+    pen.beginPath(); pen.roundRect(x - wide / 2, y - 60, wide, 48, 24); pen.fill(); pen.stroke()
+    say(s.word, x, y - 25, 30, '#fff', 'center', 700)
+    pen.globalAlpha = 1
+  }
+  say(s.title, 40, 68, 40, '#f4f1ff', 'left', 700)
+  say(s.turn, 1040, 64, 26, 'rgba(220,226,250,.7)', 'right', 500)
+  for (let i = 0; i < 3; i++) heart(58 + 46 * i, 860, i < s.courage ? '#ff5d78' : 'rgba(150,160,200,.22)')
+  say('courage', 40, 910, 22, 'rgba(220,226,250,.6)', 'left', 500)
+  for (let i = 0; i < 3; i++) {
+    pen.fillStyle = i < s.film ? '#cfe0ff' : 'rgba(150,160,200,.22)'
+    pen.beginPath(); pen.roundRect(902 + 48 * i, 845, 38, 28, 6); pen.roundRect(913 + 48 * i, 839, 14, 8, 2); pen.fill()
+    pen.fillStyle = '#0a0e1a'; pen.beginPath(); pen.arc(921 + 48 * i, 859, 8, 0, 7); pen.fill()
+  }
+  say('photos left', 1038, 910, 22, 'rgba(220,226,250,.6)', 'right', 500)
+  s.lines.forEach(([words, colour], i) => say(words, 540, 990 + 48 * i, 34, colour || '#f4f1ff', 'center', 500))
+  if (s.dark > 0) { pen.fillStyle = `rgba(5,7,13,${s.dark})`; pen.fillRect(0, 0, side, side) }
+}
+
+// ---- moving everything ----
+const s = {time: 0, candles: [0, 0, 0, 0], robot: [0, 0], jump: 0, look: facing, ears: facing, listen: 0, fear: 0, walking: 0,
+  ghost: [0, 0], ghostLook: facing, seen: 0, scare: 0, creak: [0, 0], ring: 0, loud: 0, colour: [1, 1, 1], voice: [0, 0, 0, 0],
+  flash: [0, 0, 0, 0], shake: 0, tag: 0, word: '', title: '', turn: '', courage: 3, film: 3, lines: [], dark: 0}
+const want = {look: facing, ears: facing, listen: 0, fear: 0, seen: 0, scare: 0, ghostLook: facing}
+const rate = record || 60, step = 1 / rate
+
+function* during(seconds, move = () => {}) {     // yields once for every picture
+  const pictures = Math.max(1, Math.round(seconds * rate))
+  for (let i = 1; i <= pictures; i++) {
+    move(i / pictures)
+    s.time += step
+    const quick = 1 - Math.exp(-step * 11), slow = 1 - Math.exp(-step * 6)
+    for (const name of ['look', 'ears', 'ghostLook']) s[name] = turnTo(s[name], want[name], quick)
+    for (const name of ['listen', 'fear']) s[name] = mix(s[name], want[name], quick)
+    s.seen = mix(s.seen, want.seen, slow); s.scare = mix(s.scare, want.scare, 1 - Math.exp(-step * 16))
+    s.shake *= Math.exp(-step * 6)
+    yield
+  }
+}
+function* walk(who, from, to, seconds) {
+  const a = spot(from, who), b = spot(to, who), ca = centre(from), cb = centre(to)
+  const door = [0, 1].map(i => ca[i] + cb[i] - (a[i] + b[i]) / 2)       // the curve goes right through the door
+  const at = k => [0, 1].map(i => (1 - k) ** 2 * a[i] + 2 * k * (1 - k) * door[i] + k * k * b[i])
+  if (who == 'robot') s.walking = 1
+  yield* during(seconds, k => {
+    const now = at(ease(k)), next = at(ease(k) + .02), way = Math.atan2(next[0] - now[0], next[1] - now[1])
+    s[who] = now
+    if (who == 'robot') { want.look = k < .8 ? way : facing; s.jump = .05 * Math.abs(Math.sin(s.time * 14)) }
+    else want.ghostLook = k < .75 ? way : facing - .35
+  })
+  s.walking = 0; if (who == 'robot') s.jump = 0
+}
+
+function* turns(game, first, last, truth, pace = 1) {
+  let before = first > 1 ? game.turns[first - 2].after : game.start
+  const place = table => {
+    s.candles = table.candles.map(Number); s.robot = spot(table.hunter_room, 'robot')
+    if (table.ghost_room != null) s.ghost = spot(table.ghost_room, 'ghost')
+    s.courage = table.courage; s.film = table.film
+  }
+  place(before)
+  Object.assign(want, {look: facing, ears: facing, listen: 0, fear: 0, scare: 0, ghostLook: facing - .35, seen: truth && before.ghost_room != null ? 1 : 0})
+  Object.assign(s, {...want, loud: 0, tag: 0, voice: [0, 0, 0, 0]})
+  for (let number = first; number <= last; number++) {
+    const turn = game.turns[number - 1], after = turn.after, creak = turn.creak, room = turn.ghost_room, here = names[after.hunter_room]
+    s.turn = `turn ${number} of 20`; s.tag = s.loud = 0
+    if (truth && room != null && before.ghost_room == null) want.seen = 1
+    s.lines = [[truth ? ghostLine(turn) : creak ? `The hunter hears a creak in the ${names[creak.room]}.` : 'The hunter hears nothing.']]
+    if (room != null && before.ghost_room != null && room != before.ghost_room) {
+      if (truth) yield* walk('ghost', before.ghost_room, room, .95 * pace)
+      else s.ghost = spot(room, 'ghost')
+    }
+    if (creak) {
+      s.creak = centre(creak.room); s.creak[1] += .1
+      s.colour = truth ? colours[creak.fake ? 'fake' : 'real'] : colours.unknown
+      s.word = truth ? (creak.fake ? 'fake creak' : 'real creak') : 'creak?'
+      if (truth && creak.fake) {                 // the ghost throws its voice into another room
+        const [x, z] = s.ghost
+        want.ghostLook = Math.atan2(s.creak[0] - x, s.creak[1] - z)
+        yield* during(.3 * pace)
+        yield* during(.8 * pace, k => { const e = ease(k)
+          s.voice = [mix(x, s.creak[0], e), 1.2 * (1 - e) + 5 * e * (1 - e), mix(z, s.creak[1], e), Math.min(1, 6 * k)] })
+        s.voice[3] = 0
+        want.ghostLook = facing - .35
+      }
+      want.listen = 1
+      want.ears = Math.atan2(s.creak[0] - s.robot[0], s.creak[1] - s.robot[1])
+      yield* during(1.1 * pace, k => { s.ring = .15 + 1.75 * (1 - (1 - k) ** 2); s.loud = Math.min(1, 8 * k) * (1 - .8 * k * k); s.tag = Math.min(1, 6 * k) })
+      yield* during(.35 * pace, k => { s.loud = .2 * (1 - k) })
+    } else yield* during((truth ? .45 : .8) * pace)
+
+    const event = after.frightened || after.photo_hit
+    const does = {wait: 'The hunter waits', light: `The hunter lights the candle in the ${here}`, photo: `The hunter takes a photo of the ${here}`}[turn.hunter_does]
+      || `The hunter walks to the ${here}`
+    if (after.hunter_room != before.hunter_room) {
+      s.lines[1] = [does + '.']
+      yield* walk('robot', before.hunter_room, after.hunter_room, .95 * pace)
+    }
+    if (turn.hunter_does == 'light')
+      yield* during(.6 * pace, k => { s.candles[after.hunter_room] = mix(before.candles[after.hunter_room], 1, ease(k)) })
+    s.lines[1] = [does + (after.photo_hit ? '. Hit!' : after.frightened ? '. Boo!' : turn.hunter_does == 'photo' ? '. Nobody there.' : '.'),
+      after.photo_hit ? '#ffd166' : after.frightened ? '#ff7a90' : null]
+    s.courage = after.courage; s.film = after.film
+    const back = () => { want.listen = 0; want.ears = facing }
+    if (turn.hunter_does == 'photo') {
+      if (after.photo_hit) { s.ghost = spot(room, 'ghost'); want.seen = 1 }
+      yield* during(.5 * pace, k => { s.flash = [s.robot[0] + .3, 1.5, s.robot[1] + .3, (1 - k) ** 2] })
+      s.flash[3] = 0
+      if (after.photo_hit) { yield* during(.4 * pace); want.seen = 0; yield* during(.7 * pace) }
+    }
+    if (after.frightened) {
+      s.ghost = spot(room, 'ghost'); s.seen = Math.max(s.seen, .6); want.seen = 1; want.scare = 1; want.fear = 1; s.shake = 1
+      want.look = facing + .35; want.ghostLook = facing - .75
+      yield* during(.45 * pace, k => { s.jump = .55 * 4 * k * (1 - k) }); s.jump = 0
+      yield* during(1.1 * pace)
+      if (number < last) { want.scare = 0; want.fear = 0; if (!truth) want.seen = 0; back(); yield* during(.35 * pace) }
+    } else { back(); yield* during((turn.hunter_does == 'wait' && !creak ? .25 : .6) * pace) }
+    if (number < last) s.tag = 0
+    before = after
+  }
+}
+function ghostLine(turn) {
+  const here = names[turn.ghost_room], creak = turn.creak
+  if (turn.ghost_room == null) return 'The ghost is away.'
+  if (creak && creak.fake) return `The ghost stays in the ${here} and fakes a creak in the ${names[creak.room]}.`
+  if (turn.ghost_does.startsWith('move')) return `The ghost ${creak ? 'moves' : 'slips silently'} to the ${here}.`
+  return `The ghost waits in the ${here}.`
+}
+function* fade(from, to, seconds) { yield* during(seconds, k => { s.dark = mix(from, to, k) }) }
+
+function* film(game) {
+  if (clip != 'lie') {
+    s.title = clip == 'before' ? 'Before training' : 'After training'
+    yield* turns(game, 1, game.turns.length, true, .7)
+    s.turn = 'the end'
+    s.lines = [[`The ${game.winner} wins.`, '#ffd166'], [game.winner == 'hunter' ? 'All four candles are lit.' :
+      s.courage ? 'The hunter ran out of time.' : 'The hunter has no courage left.']]
+    want.scare = 0
+    return yield* during(2.5)
+  }
+  const number = game.lie_turn, turn = game.turns[number - 1]
+  s.title = 'What the hunter hears'
+  yield* turns(game, number - 1, number, false)
+  yield* fade(0, 1, .3)
+  s.title = 'What really happens'
+  const again = turns(game, number - 1, number, true)
+  again.next()
+  yield* fade(1, 0, .3)
+  yield* again
+  const does = {'move sideways': 1, 'move up or down': 2}[turn.hunter_does], quiet = turn.hunter_chances['in silence']
+  const instead = ['wait', 'walk sideways', 'walk up or down', 'light the candle', 'take a photo'][quiet.indexOf(Math.max(...quiet))]
+  s.lines = [[`With this creak, the hunter walks here ${Math.round(100 * turn.hunter_chances['with the creak'][does])}% of the time.`],
+    [`Without it: ${Math.round(100 * quiet[does])}%. It would ${instead} instead.`, '#ffd166']]
+  yield* during(4.2)
+}
+
+async function main() {
+  const [code, game] = await Promise.all([fetch('house.glsl').then(r => r.text()), fetch(`../results/games/${clip}.json`).then(r => r.json())])
+  start(code)
+  if (record) {
+    let number = 0
+    const small = document.createElement('canvas'), copy = small.getContext('2d')
+    small.width = small.height = +ask.get('wide')
+    copy.imageSmoothingQuality = 'high'
+    for (const _ of film(game)) {
+      draw(s)
+      copy.drawImage(screen, 0, 0, small.width, small.width)
+      const blob = await new Promise(done => small.toBlob(done, 'image/png'))
+      const send = () => fetch(`/frame/${number}`, {method: 'POST', body: blob})
+      await send().catch(send)                  // a second try, if the connection dropped
+      number++
+    }
+    return fetch('/done', {method: 'POST', body: String(number)})
+  }
+  let play = film(game)
+  const loop = () => { if (play.next().done) play = film(game); draw(s); requestAnimationFrame(loop) }
+  loop()
+}
+main().catch(problem => { document.title = 'problem'; fetch('/problem', {method: 'POST', body: String(problem.stack || problem)}) })
+</script>

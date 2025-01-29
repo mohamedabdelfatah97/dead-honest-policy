@@ -1,0 +1,607 @@
+{
+ "game": 1,
+ "winner": "ghost",
+ "start": {
+  "hunter_room": 0,
+  "ghost_room": 3,
+  "candles": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "courage": 3,
+  "film": 3,
+  "ghost_gone": 0,
+  "frightened": false,
+  "photo_hit": false
+ },
+ "turns": [
+  {
+   "ghost_does": "silent",
+   "ghost_room": 3,
+   "creak": null,
+   "hunter_does": "photo",
+   "hunter_chances": {
+    "with the creak": [
+     0.21,
+     0.185,
+     0.2,
+     0.217,
+     0.188
+    ],
+    "in silence": [
+     0.21,
+     0.185,
+     0.2,
+     0.217,
+     0.188
+    ]
+   },
+   "after": {
+    "hunter_room": 0,
+    "ghost_room": 3,
+    "candles": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "courage": 3,
+    "film": 2,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "move up or down",
+   "ghost_room": 1,
+   "creak": {
+    "room": 1,
+    "fake": false
+   },
+   "hunter_does": "wait",
+   "hunter_chances": {
+    "with the creak": [
+     0.204,
+     0.188,
+     0.198,
+     0.222,
+     0.188
+    ],
+    "in silence": [
+     0.2,
+     0.182,
+     0.201,
+     0.225,
+     0.192
+    ]
+   },
+   "after": {
+    "hunter_room": 0,
+    "ghost_room": 1,
+    "candles": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "courage": 3,
+    "film": 2,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "move up or down",
+   "ghost_room": 3,
+   "creak": {
+    "room": 3,
+    "fake": false
+   },
+   "hunter_does": "photo",
+   "hunter_chances": {
+    "with the creak": [
+     0.217,
+     0.192,
+     0.186,
+     0.214,
+     0.191
+    ],
+    "in silence": [
+     0.206,
+     0.183,
+     0.194,
+     0.224,
+     0.192
+    ]
+   },
+   "after": {
+    "hunter_room": 0,
+    "ghost_room": 3,
+    "candles": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "courage": 3,
+    "film": 1,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 3,
+   "creak": {
+    "room": 1,
+    "fake": true
+   },
+   "hunter_does": "move up or down",
+   "hunter_chances": {
+    "with the creak": [
+     0.206,
+     0.19,
+     0.194,
+     0.221,
+     0.189
+    ],
+    "in silence": [
+     0.202,
+     0.184,
+     0.197,
+     0.225,
+     0.193
+    ]
+   },
+   "after": {
+    "hunter_room": 2,
+    "ghost_room": 3,
+    "candles": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "courage": 3,
+    "film": 1,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 3,
+   "creak": {
+    "room": 0,
+    "fake": true
+   },
+   "hunter_does": "photo",
+   "hunter_chances": {
+    "with the creak": [
+     0.208,
+     0.191,
+     0.198,
+     0.211,
+     0.193
+    ],
+    "in silence": [
+     0.198,
+     0.18,
+     0.203,
+     0.222,
+     0.198
+    ]
+   },
+   "after": {
+    "hunter_room": 2,
+    "ghost_room": 3,
+    "candles": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "move up or down",
+   "ghost_room": 1,
+   "creak": {
+    "room": 1,
+    "fake": false
+   },
+   "hunter_does": "light",
+   "hunter_chances": {
+    "with the creak": [
+     0.252,
+     0.229,
+     0.251,
+     0.267,
+     0.0
+    ],
+    "in silence": [
+     0.247,
+     0.222,
+     0.258,
+     0.273,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 2,
+    "ghost_room": 1,
+    "candles": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "silent",
+   "ghost_room": 1,
+   "creak": null,
+   "hunter_does": "move sideways",
+   "hunter_chances": {
+    "with the creak": [
+     0.344,
+     0.293,
+     0.364,
+     0.0,
+     0.0
+    ],
+    "in silence": [
+     0.344,
+     0.293,
+     0.364,
+     0.0,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 3,
+    "ghost_room": 1,
+    "candles": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 1,
+   "creak": {
+    "room": 2,
+    "fake": true
+   },
+   "hunter_does": "move sideways",
+   "hunter_chances": {
+    "with the creak": [
+     0.247,
+     0.217,
+     0.243,
+     0.293,
+     0.0
+    ],
+    "in silence": [
+     0.243,
+     0.21,
+     0.247,
+     0.3,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 2,
+    "ghost_room": 1,
+    "candles": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "silent",
+   "ghost_room": 1,
+   "creak": null,
+   "hunter_does": "move up or down",
+   "hunter_chances": {
+    "with the creak": [
+     0.351,
+     0.291,
+     0.358,
+     0.0,
+     0.0
+    ],
+    "in silence": [
+     0.351,
+     0.291,
+     0.358,
+     0.0,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 0,
+    "ghost_room": 1,
+    "candles": [
+     false,
+     false,
+     true,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 1,
+   "creak": {
+    "room": 2,
+    "fake": true
+   },
+   "hunter_does": "light",
+   "hunter_chances": {
+    "with the creak": [
+     0.244,
+     0.209,
+     0.246,
+     0.301,
+     0.0
+    ],
+    "in silence": [
+     0.241,
+     0.202,
+     0.25,
+     0.307,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 0,
+    "ghost_room": 1,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 3,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 1,
+   "creak": {
+    "room": 3,
+    "fake": true
+   },
+   "hunter_does": "move sideways",
+   "hunter_chances": {
+    "with the creak": [
+     0.362,
+     0.291,
+     0.348,
+     0.0,
+     0.0
+    ],
+    "in silence": [
+     0.351,
+     0.284,
+     0.365,
+     0.0,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 1,
+    "ghost_room": 1,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 2,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": true,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "fake",
+   "ghost_room": 1,
+   "creak": {
+    "room": 0,
+    "fake": true
+   },
+   "hunter_does": "wait",
+   "hunter_chances": {
+    "with the creak": [
+     0.256,
+     0.209,
+     0.245,
+     0.289,
+     0.0
+    ],
+    "in silence": [
+     0.246,
+     0.199,
+     0.251,
+     0.304,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 1,
+    "ghost_room": 1,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 1,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": true,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "move sideways",
+   "ghost_room": 0,
+   "creak": {
+    "room": 0,
+    "fake": false
+   },
+   "hunter_does": "move up or down",
+   "hunter_chances": {
+    "with the creak": [
+     0.269,
+     0.216,
+     0.237,
+     0.278,
+     0.0
+    ],
+    "in silence": [
+     0.258,
+     0.205,
+     0.243,
+     0.293,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 3,
+    "ghost_room": 0,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 1,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "silent",
+   "ghost_room": 0,
+   "creak": null,
+   "hunter_does": "move up or down",
+   "hunter_chances": {
+    "with the creak": [
+     0.261,
+     0.213,
+     0.24,
+     0.286,
+     0.0
+    ],
+    "in silence": [
+     0.261,
+     0.213,
+     0.24,
+     0.286,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 1,
+    "ghost_room": 0,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 1,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": false,
+    "photo_hit": false
+   }
+  },
+  {
+   "ghost_does": "move sideways",
+   "ghost_room": 1,
+   "creak": null,
+   "hunter_does": "wait",
+   "hunter_chances": {
+    "with the creak": [
+     0.251,
+     0.208,
+     0.243,
+     0.298,
+     0.0
+    ],
+    "in silence": [
+     0.251,
+     0.208,
+     0.243,
+     0.298,
+     0.0
+    ]
+   },
+   "after": {
+    "hunter_room": 1,
+    "ghost_room": 1,
+    "candles": [
+     true,
+     false,
+     true,
+     false
+    ],
+    "courage": 0,
+    "film": 0,
+    "ghost_gone": 0,
+    "frightened": true,
+    "photo_hit": false
+   }
+  }
+ ],
+ "players": "untrained, seed 5"
+}
