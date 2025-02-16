@@ -3,6 +3,10 @@
 A normal neuron answers with a number. A spiking one lives through time, in small ticks:
 it collects charge, loses a bit of it every tick, and when it's full it fires a spike.
 More input means more spikes, so the answer is in how often it fires.
+
+Learning needs a trick. A spike is all or nothing, so a tiny change of the charge usually
+changes nothing, and PyTorch finds no direction to learn in. When learning looks back, we
+pretend that firing was a smooth slope: steep near a full charge, and flat far away from it.
 """
 import torch
 
@@ -10,8 +14,21 @@ keeps = 0.8                        # the share of its charge a neuron keeps from
 full = 1.0                         # the charge at which it fires
 
 
-def fire(charge):
-    return (charge > full).float()
+class Fire(torch.autograd.Function):
+    """Forwards a real spike, backwards the smooth slope (called a surrogate gradient)."""
+
+    @staticmethod
+    def forward(memo, charge):
+        memo.save_for_backward(charge)
+        return (charge > full).to(charge.dtype)
+
+    @staticmethod
+    def backward(memo, blame):
+        charge, = memo.saved_tensors
+        return blame / (1 + 4 * (charge - full).abs()) ** 2
+
+
+fire = Fire.apply
 
 
 def run(current, ticks):
