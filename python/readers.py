@@ -6,6 +6,8 @@ work out the ghost's room by itself, and we would see what the reader knows, not
 import torch
 from torch import nn
 
+from spikes import run
+
 steps, group = 1500, 8192          # how often a reader learns, and from how many turns at once
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -20,6 +22,22 @@ class NormalReader(nn.Module):
 
     def forward(self, mind):
         return self.last(torch.relu(self.first(mind)))
+
+
+class SpikingReader(nn.Module):
+    """The same size, but the hidden neurons spike. How often each one fires decides the scores."""
+
+    def __init__(self, inputs=64, hidden=128, ticks=16):
+        super().__init__()
+        self.first = nn.Linear(inputs, hidden)
+        self.last = nn.Linear(hidden, 4)
+        self.ticks = ticks
+
+    def spikes(self, mind):
+        return run(self.first(mind), self.ticks)
+
+    def forward(self, mind):
+        return self.last(self.spikes(mind).mean(0))
 
 
 def train(reader, tables, sees="mind"):
@@ -71,6 +89,10 @@ if __name__ == "__main__":
     ghost, hunter = load("ghost", "real", 1), load("hunter", "real", 1)
     learn, test = collect(ghost, hunter, 20_000, 1), collect(ghost, hunter, 10_000, 2)     # never the same games
     print("How often each guess finds the ghost in new games, in %, for the first pair:")
-    print(f"   last creak  {right(last_creak(test), test):.1f}")
-    reader = train(NormalReader(), learn)
-    print(f"normal reader  {right(belief(reader, test['mind']).argmax(2), test):.1f}")
+    print(f"    last creak  {right(last_creak(test), test):.1f}")
+    for name, reader in (("normal", NormalReader()), ("spiking", SpikingReader())):
+        train(reader, learn)
+        print(f"{name:>7} reader  {right(belief(reader, test['mind']).argmax(2), test):.1f}")
+    with torch.no_grad():
+        busy = reader.spikes(test["mind"][test["counts"]].to(device)).mean().item()
+    print(f"a spiking neuron fires on {100 * busy:.0f}% of the ticks")
