@@ -1,0 +1,59 @@
+"""Step 4.3: do lies change what the hunter believes? Uses the players from step 4.1.
+None of them learns anything here, only the mind readers do.
+
+Trusting hunters grew up without fakes. Their readers learn in honest games, so they show what
+a creak means to a hunter that never met a liar. Then these hunters meet a ghost that lies.
+Suspicious hunters grew up with that ghost. For every fake, we read the memory twice, at the
+same moment: with the creak, and as if it had been silent.
+
+Pass marks, fixed before the first run with these players:
+1. The reader works: for every pair, it finds the ghost in at least 75% of the turns of honest
+   games. On average, the spiking reader is at most 2 points behind the normal one.
+2. Lies fool trusting hunters: for every pair, one fake takes at least 20 points of belief away
+   from the room where the ghost really is.
+3. Suspicious hunters are harder to fool: they lose less in every pair, and on average less
+   than a quarter as much.
+4. It changes what they do: a fake makes trusting hunters at least 1 point more likely to be
+   scared that same turn, and more likely in at least 4 of 5 pairs.
+"""
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import torch
+
+from minds import collect
+from readers import NormalReader, SpikingReader, belief, device, last_creak, right, train
+from test_lies import load, seeds
+from train_lies import calm_gpu
+
+
+def look(seed):
+    torch.set_num_threads(1)
+    torch.manual_seed(seed)
+    if device == "cuda":
+        calm_gpu()
+    result = {}
+    for kind, version in (("trusting", "no-fakes"),):
+        ghost, hunter = load("ghost", version, seed), load("hunter", version, seed)
+        learn = collect(ghost, hunter, 20_000, 10 * seed + 1, version)
+        test = collect(ghost, hunter, 10_000, 10 * seed + 2, version)
+        spiking, normal = train(SpikingReader(), learn), train(NormalReader(), learn)
+        result[f"{kind}: last creak is right"] = right(last_creak(test), test)
+        result[f"{kind}: normal reader is right"] = right(belief(normal, test["mind"]).argmax(2), test)
+        result[f"{kind}: spiking reader is right"] = right(belief(spiking, test["mind"]).argmax(2), test)
+    return result
+
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(3, multiprocessing.get_context("spawn")) as pool:
+        rows = list(pool.map(look, seeds))
+    table = {name: np.array([row[name] for row in rows]) for name in rows[0]}
+    print("All numbers in %, average and per pair:")
+    for name, numbers in table.items():
+        print(f"{name:>38} {numbers.mean():6.1f}  ", *(f"{number:5.1f}" for number in numbers))
+
+    spiking, normal = table["trusting: spiking reader is right"], table["trusting: normal reader is right"]
+    marks = {"1. the reader works": (spiking >= 75).all() and (normal - spiking).mean() <= 2}
+    for name, passed in marks.items():
+        print(name, "PASSED" if passed else "NOT PASSED")
