@@ -3,6 +3,7 @@
 1. Watching changes nothing: the same games are played with and without writing down the memory.
 2. No leak: the memory can be worked out again from what the hunter saw and heard, and nothing else.
 3. The truth is right: a fake never comes from the ghost's own room, and a real creak always does.
+4. The memory in silence is the same as the real one when nothing creaked, and different when something did.
 """
 import torch
 
@@ -31,5 +32,10 @@ for seed in seeds:
     honest = tables["creak"] == tables["room"]
     assert not (honest & tables["fake"] & heard).any(), "a fake came from the ghost's own room"
     assert honest[heard & ~tables["fake"]].all(), "a real creak came from an empty room"
+
+    creaked = tables["creak"] >= 0
+    moved = (tables["mind"] - tables["quiet"]).abs().amax(2)
+    assert (moved[~creaked] < 1e-6).all(), "silence changed the memory"
+    assert (moved[creaked] > 1e-6).all(), "a creak didn't reach the memory"
     print(f"seed {seed}: {tables['counts'].sum():,} turns, {heard.sum():,} creaks, "
           f"{100 * tables['fake'][heard].float().mean():.0f}% of them fake, all correct")
