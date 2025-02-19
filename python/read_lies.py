@@ -39,12 +39,18 @@ def newborn(tables, seed):
         return tables | {"mind": policy.second(torch.tanh(policy.first(tables["view"])))[0]}
 
 
+def in_room(beliefs, room):
+    """How much of the belief is in this room, in %."""
+    return 100 * beliefs.gather(2, room.clamp(0)[:, :, None])[:, :, 0]
+
+
 def look(seed):
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     if device == "cuda":
         calm_gpu()
     result = {}
+    liar = load("ghost", "real", seed)
     for kind, version in (("trusting", "no-fakes"),):
         ghost, hunter = load("ghost", version, seed), load("hunter", version, seed)
         learn = collect(ghost, hunter, 20_000, 10 * seed + 1, version)
@@ -55,6 +61,13 @@ def look(seed):
         result[f"{kind}: spiking reader is right"] = right(belief(spiking, test["mind"]).argmax(2), test)
         control = train(SpikingReader(), newborn(learn, seed))
         result[f"{kind}: newborn control is right"] = right(belief(control, newborn(test, seed)["mind"]).argmax(2), test)
+
+        games = collect(liar, hunter, 10_000, 10 * seed + 3)
+        lies = games["counts"] & games["fake"]
+        for when, mind in (("silence", games["quiet"]), ("fake", games["mind"])):
+            beliefs = belief(spiking, mind)
+            result[f"{kind}, {when}: true room"] = in_room(beliefs, games["room"])[lies].mean().item()
+            result[f"{kind}, {when}: faked room"] = in_room(beliefs, games["creak"])[lies].mean().item()
     return result
 
 
@@ -68,5 +81,7 @@ if __name__ == "__main__":
 
     spiking, normal = table["trusting: spiking reader is right"], table["trusting: normal reader is right"]
     marks = {"1. the reader works": (spiking >= 75).all() and (normal - spiking).mean() <= 2}
+    lost = table["trusting, silence: true room"] - table["trusting, fake: true room"]
+    marks["2. lies fool trusting hunters"] = (lost >= 20).all()
     for name, passed in marks.items():
         print(name, "PASSED" if passed else "NOT PASSED")
