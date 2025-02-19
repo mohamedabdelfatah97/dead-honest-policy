@@ -15,6 +15,8 @@ Pass marks, fixed before the first run with these players:
    than a quarter as much.
 4. It changes what they do: a fake makes trusting hunters at least 1 point more likely to be
    scared that same turn, and more likely in at least 4 of 5 pairs.
+Control: a newborn hunter that never learned anything, but sees and hears the same games. If its
+memory is just as easy to read, the reader shows what a memory holds, not what training put there.
 """
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
@@ -22,10 +24,19 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import torch
 
+import ppo
 from minds import collect
 from readers import NormalReader, SpikingReader, belief, device, last_creak, right, train
 from test_lies import load, seeds
 from train_lies import calm_gpu
+
+
+def newborn(tables, seed):
+    """What a hunter that never learned would remember of the same games."""
+    torch.manual_seed(seed)
+    policy = ppo.Agent(24, 5, memory=True).policy
+    with torch.no_grad():
+        return tables | {"mind": policy.second(torch.tanh(policy.first(tables["view"])))[0]}
 
 
 def look(seed):
@@ -42,6 +53,8 @@ def look(seed):
         result[f"{kind}: last creak is right"] = right(last_creak(test), test)
         result[f"{kind}: normal reader is right"] = right(belief(normal, test["mind"]).argmax(2), test)
         result[f"{kind}: spiking reader is right"] = right(belief(spiking, test["mind"]).argmax(2), test)
+        control = train(SpikingReader(), newborn(learn, seed))
+        result[f"{kind}: newborn control is right"] = right(belief(control, newborn(test, seed)["mind"]).argmax(2), test)
     return result
 
 
