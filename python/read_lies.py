@@ -51,7 +51,7 @@ def look(seed):
         calm_gpu()
     result = {}
     liar = load("ghost", "real", seed)
-    for kind, version in (("trusting", "no-fakes"),):
+    for kind, version in (("trusting", "no-fakes"), ("suspicious", "real")):
         ghost, hunter = load("ghost", version, seed), load("hunter", version, seed)
         learn = collect(ghost, hunter, 20_000, 10 * seed + 1, version)
         test = collect(ghost, hunter, 10_000, 10 * seed + 2, version)
@@ -83,5 +83,7 @@ if __name__ == "__main__":
     marks = {"1. the reader works": (spiking >= 75).all() and (normal - spiking).mean() <= 2}
     lost = table["trusting, silence: true room"] - table["trusting, fake: true room"]
     marks["2. lies fool trusting hunters"] = (lost >= 20).all()
+    less = table["suspicious, silence: true room"] - table["suspicious, fake: true room"]
+    marks["3. suspicious hunters are harder to fool"] = (less < lost).all() and less.mean() < lost.mean() / 4
     for name, passed in marks.items():
         print(name, "PASSED" if passed else "NOT PASSED")
