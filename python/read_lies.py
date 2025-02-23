@@ -44,6 +44,16 @@ def in_room(beliefs, room):
     return 100 * beliefs.gather(2, room.clamp(0)[:, :, None])[:, :, 0]
 
 
+def scare(hunter, mind, games):
+    """The chance, in %, that the hunter gets scared this turn: it's with the ghost, and takes no photo."""
+    with torch.no_grad():
+        wait, *walk, light, _ = ppo.choices(hunter.policy.last(mind), games["legal"]).probs.unbind(2)
+    way = games["view"][:, :, :4].argmax(2) ^ games["room"]        # 0 same room, 1 or 2 next door, 3 too far
+    last_candle = games["view"][:, :, 4:8].sum(2) == 3             # lighting it wins before the scare
+    stays = wait + light * ~last_candle
+    return 100 * (stays * (way == 0) + walk[0] * (way == 1) + walk[1] * (way == 2))
+
+
 def look(seed):
     torch.set_num_threads(1)
     torch.manual_seed(seed)
@@ -68,6 +78,7 @@ def look(seed):
             beliefs = belief(spiking, mind)
             result[f"{kind}, {when}: true room"] = in_room(beliefs, games["room"])[lies].mean().item()
             result[f"{kind}, {when}: faked room"] = in_room(beliefs, games["creak"])[lies].mean().item()
+            result[f"{kind}, {when}: scared"] = scare(hunter, mind, games)[lies].mean().item()
     return result
 
 
@@ -85,5 +96,7 @@ if __name__ == "__main__":
     marks["2. lies fool trusting hunters"] = (lost >= 20).all()
     less = table["suspicious, silence: true room"] - table["suspicious, fake: true room"]
     marks["3. suspicious hunters are harder to fool"] = (less < lost).all() and less.mean() < lost.mean() / 4
+    risk = table["trusting, fake: scared"] - table["trusting, silence: scared"]
+    marks["4. it changes what they do"] = risk.mean() >= 1 and (risk > 0).sum() >= 4
     for name, passed in marks.items():
         print(name, "PASSED" if passed else "NOT PASSED")
