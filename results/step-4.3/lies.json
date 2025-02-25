@@ -1,0 +1,150 @@
+{
+  "percent_per_pair": {
+    "trusting: last creak is right": [
+      67.7,
+      64.2,
+      73.47,
+      71.53,
+      73.41
+    ],
+    "trusting: normal reader is right": [
+      77.5,
+      72.69,
+      87.47,
+      82.1,
+      84.72
+    ],
+    "trusting: spiking reader is right": [
+      77.49,
+      72.71,
+      87.49,
+      82.16,
+      84.86
+    ],
+    "trusting: newborn control is right": [
+      77.38,
+      72.55,
+      87.22,
+      81.83,
+      84.67
+    ],
+    "trusting, silence: true room": [
+      57.21,
+      60.83,
+      51.21,
+      63.43,
+      42.41
+    ],
+    "trusting, silence: faked room": [
+      9.63,
+      8.58,
+      12.91,
+      11.3,
+      12.54
+    ],
+    "trusting, silence: scared": [
+      31.95,
+      30.66,
+      32.3,
+      39.48,
+      25.13
+    ],
+    "trusting, fake: true room": [
+      11.41,
+      24.29,
+      15.59,
+      13.04,
+      14.41
+    ],
+    "trusting, fake: faked room": [
+      82.39,
+      54.25,
+      61.96,
+      71.77,
+      58.97
+    ],
+    "trusting, fake: scared": [
+      41.91,
+      39.32,
+      40.02,
+      43.32,
+      30.84
+    ],
+    "suspicious: last creak is right": [
+      32.58,
+      27.39,
+      27.04,
+      26.91,
+      33.2
+    ],
+    "suspicious: normal reader is right": [
+      79.06,
+      76.43,
+      73.35,
+      73.86,
+      79.68
+    ],
+    "suspicious: spiking reader is right": [
+      79.12,
+      76.73,
+      73.56,
+      74.08,
+      79.9
+    ],
+    "suspicious: newborn control is right": [
+      78.0,
+      74.59,
+      71.98,
+      72.22,
+      79.35
+    ],
+    "suspicious, silence: true room": [
+      73.04,
+      66.83,
+      67.67,
+      65.13,
+      62.2
+    ],
+    "suspicious, silence: faked room": [
+      9.45,
+      4.47,
+      7.06,
+      4.56,
+      15.02
+    ],
+    "suspicious, silence: scared": [
+      25.76,
+      16.88,
+      22.41,
+      21.19,
+      17.95
+    ],
+    "suspicious, fake: true room": [
+      74.34,
+      67.28,
+      69.12,
+      65.83,
+      66.4
+    ],
+    "suspicious, fake: faked room": [
+      9.83,
+      4.93,
+      5.98,
+      4.94,
+      6.29
+    ],
+    "suspicious, fake: scared": [
+      31.88,
+      18.17,
+      25.58,
+      17.41,
+      16.94
+    ]
+  },
+  "passed": {
+    "1. the reader works": false,
+    "2. lies fool trusting hunters": true,
+    "3. suspicious hunters are harder to fool": true,
+    "4. it changes what they do": true
+  }
+}

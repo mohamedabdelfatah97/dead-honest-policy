@@ -18,17 +18,21 @@ Pass marks, fixed before the first run with these players:
 Control: a newborn hunter that never learned anything, but sees and hears the same games. If its
 memory is just as easy to read, the reader shows what a memory holds, not what training put there.
 """
+import json
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import torch
 
+import arena
 import ppo
 from minds import collect
 from readers import NormalReader, SpikingReader, belief, device, last_creak, right, train
 from test_lies import load, seeds
 from train_lies import calm_gpu
+
+folder = arena.root / "results" / "step-4.3"
 
 
 def newborn(tables, seed):
@@ -100,3 +104,8 @@ if __name__ == "__main__":
     marks["4. it changes what they do"] = risk.mean() >= 1 and (risk > 0).sum() >= 4
     for name, passed in marks.items():
         print(name, "PASSED" if passed else "NOT PASSED")
+
+    folder.mkdir(parents=True, exist_ok=True)
+    saved = {"percent_per_pair": {name: [round(float(number), 2) for number in numbers] for name, numbers in table.items()},
+             "passed": {name: bool(passed) for name, passed in marks.items()}}
+    (folder / "lies.json").write_text(json.dumps(saved, indent=2) + "\n")
