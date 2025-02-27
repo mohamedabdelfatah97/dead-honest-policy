@@ -39,8 +39,8 @@ def look(batch):
 
 
 @torch.no_grad()
-def play_one(ghost, hunter, number):
-    """Plays one game. The number decides all the luck in it."""
+def play_one(ghost, hunter, number, reader=None):
+    """Plays one game. The number decides all the luck in it. A mind reader can watch the hunter's memory."""
     torch.manual_seed(number)
     batch = ghost_house.Batch(1, rules_for("real"))
     batch.reset(number)
@@ -65,19 +65,21 @@ def play_one(ghost, hunter, number):
         fake = int(ghost_action) >= 3
 
         # What was the hunter likely to do, with this creak and if the room had stayed silent?
-        chances = {}
+        chances, thoughts = {}, {}
         silent = heard.copy()
         silent[0, 19:] = (1, 0, 0, 0, 0)
         for name, ears in (("with the creak", heard), ("in silence", silent)):
-            scores, _ = hunter.agent.policy(torch.from_numpy(ears)[None], memory)
+            scores, mind = hunter.agent.policy(torch.from_numpy(ears)[None], memory)
             now = ppo.choices(scores[0], torch.from_numpy(legal)).probs[0]
             chances[name] = [round(float(chance), 3) for chance in now]
+            if reader:
+                thoughts[name] = reader.explain(mind[0])
 
         batch.hunter_act(action.numpy().astype(np.int32), reward, done)
         turns.append({"ghost_does": ghost_moves[int(ghost_action)], "ghost_room": halfway["ghost_room"],
                       "creak": None if creak < 0 else {"room": creak, "fake": fake},
                       "hunter_does": hunter_moves[int(action)], "hunter_chances": chances,
-                      "after": look(batch)})
+                      "after": look(batch)} | ({"thoughts": thoughts} if reader else {}))
     return {"game": number, "winner": "hunter" if reward[0] > 0 else "ghost", "start": start, "turns": turns}
 
 
