@@ -39,6 +39,13 @@ class SpikingReader(nn.Module):
     def forward(self, mind):
         return self.last(self.spikes(mind).mean(0))
 
+    @torch.no_grad()
+    def explain(self, mind):
+        """For the films: the belief in each room, and which neurons fired at every tick."""
+        spikes = self.spikes(mind)[:, 0]
+        return {"belief": [round(float(share), 3) for share in self(mind)[0].softmax(0)],
+                "spikes": [tick.nonzero()[:, 0].tolist() for tick in spikes]}
+
 
 def train(reader, tables, sees="mind"):
     """Shows the reader memories together with the true room, until it can guess the room."""
