@@ -14,6 +14,7 @@ uniform vec4 creak;            // x, z, ring radius, strength
 uniform vec3 creakColour;
 uniform vec4 voice;            // x, height, z, strength: the lie on its way
 uniform vec4 flash;            // x, height, z, strength
+uniform vec4 belief;           // how sure the hunter's memory is of each room
 uniform vec3 eye, target;
 uniform float zoom;
 
@@ -308,6 +309,13 @@ vec3 view(vec2 at){
   if(voice.w>.01){vec3 g=voice.xyz-p;float d=length(g);light+=creakColour*voice.w*.8*open/(.35+d*d);}
   if(h.y>19.5&&h.y<24.5)light+=vec3(.34,.38,.48)*(.35+.65*max(dot(n,-dir),0.))*open;   // so the robot stays easy to see
   vec3 c=m.rgb*light+spark+shine;
+  // the belief: a violet glow that fills the room, strongest along its edges
+  if(max(abs(p.x),abs(p.z))<4.25&&p.y>-.05){
+    float sure=belief[(p.x<0.?0:1)+(p.z<0.?0:2)];
+    vec2 q=abs(abs(p.xz)-2.1);
+    float edge=smoothstep(1.3,2.05,max(q.x,q.y));
+    c+=vec3(.42,.16,1.)*sure*(.1+(p.y<.07?.05+.5*edge:.12*exp(-p.y*1.5)));
+  }
   // the creak: rings running over the floor
   if(creak.w>.01&&p.y>-.05&&p.y<.07){
     vec2 q=p.xz-creak.xy;float d=length(q);
