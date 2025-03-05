@@ -5,7 +5,7 @@
 <canvas id="screen" width="1080" height="1080"></canvas>
 <script>
 // Plays a saved game in the 3D house. house.glsl draws the picture, this file moves everything.
-// ?clip=lie, before or after. With &record=20&wide=720 it sends 20 pictures
+// ?clip=lie, belief, before or after. With &record=20&wide=720 it sends 20 pictures
 // a second, 720 points wide, to film_games.py instead.
 const ask = new URLSearchParams(location.search), clip = ask.get('clip') || 'lie', record = +ask.get('record')
 const names = ['Hall', 'Kitchen', 'Study', 'Library'], side = 1080
@@ -66,13 +66,14 @@ function draw(s) {
   set('candles', ...s.candles); set('robot', s.robot[0], s.jump, s.robot[1], s.look)
   set('robotMood', s.ears - s.look, s.listen, s.fear, s.walking)
   set('ghost', s.ghost[0], .16 + .07 * Math.sin(s.time * 2.2), s.ghost[1], s.ghostLook); set('ghostMood', s.seen, s.scare, 0, 0)
-  set('creak', s.creak[0], s.creak[1], s.ring, s.loud); set('creakColour', ...s.colour); set('voice', ...s.voice); set('flash', ...s.flash)
+  set('creak', s.creak[0], s.creak[1], s.ring, s.loud); set('creakColour', ...s.colour); set('voice', ...s.voice); set('flash', ...s.flash); set('belief', ...s.belief)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
   pen.drawImage(picture, 0, 0)
 
   for (let room = 0; room < 4; room++) {
     const [x, z] = centre(room), [px, py] = onScreen(...[[-4.2, 2.95, -2.1], [2.1, 2.95, -4.2], [-4.2, 2.95, 2.1], [4.75, .1, 2.35]][room])
     say(names[room], px, py, 23, 'rgba(220,226,250,.62)', room == 3 ? 'left' : 'center', 500)
+    if (s.spikes) say(`${Math.round(100 * s.belief[room])}%`, px, py + 34, 32, `rgba(205,180,255,${.45 + .55 * s.belief[room]})`, room == 3 ? 'left' : 'center', 700)
   }
   if (s.tag > .01) {                            // the word above a creak
     const [x, y] = onScreen(s.creak[0], 2.1, s.creak[1]), rgb = s.colour.map(c => Math.round(255 * Math.min(1, c * .9 + .1)))
@@ -83,6 +84,14 @@ function draw(s) {
     pen.beginPath(); pen.roundRect(x - wide / 2, y - 60, wide, 48, 24); pen.fill(); pen.stroke()
     say(s.word, x, y - 25, 30, '#fff', 'center', 700)
     pen.globalAlpha = 1
+  }
+  if (s.spikes) {                               // the reader's neurons, lit when they fire
+    for (let i = 0; i < 128; i++) {
+      const lit = s.fired[i]
+      pen.fillStyle = lit > .03 ? `rgba(205,180,255,${.14 + .86 * lit})` : 'rgba(150,160,200,.14)'
+      pen.beginPath(); pen.arc(48 + 15 * (i % 16), 112 + 15 * (i >> 4), 3.5 + 2 * lit, 0, 7); pen.fill()
+    }
+    say('spiking neurons', 40, 252, 22, 'rgba(220,226,250,.6)', 'left', 500)
   }
   say(s.title, 40, 68, 40, '#f4f1ff', 'left', 700)
   say(s.turn, 1040, 64, 26, 'rgba(220,226,250,.7)', 'right', 500)
@@ -101,8 +110,8 @@ function draw(s) {
 // ---- moving everything ----
 const s = {time: 0, candles: [0, 0, 0, 0], robot: [0, 0], jump: 0, look: facing, ears: facing, listen: 0, fear: 0, walking: 0,
   ghost: [0, 0], ghostLook: facing, seen: 0, scare: 0, creak: [0, 0], ring: 0, loud: 0, colour: [1, 1, 1], voice: [0, 0, 0, 0],
-  flash: [0, 0, 0, 0], shake: 0, tag: 0, word: '', title: '', turn: '', courage: 3, film: 3, lines: [], dark: 0}
-const want = {look: facing, ears: facing, listen: 0, fear: 0, seen: 0, scare: 0, ghostLook: facing}
+  flash: [0, 0, 0, 0], shake: 0, belief: [0, 0, 0, 0], spikes: null, fired: Array(128).fill(0), ticked: -1, tag: 0, word: '', title: '', turn: '', courage: 3, film: 3, lines: [], dark: 0}
+const want = {look: facing, ears: facing, listen: 0, fear: 0, seen: 0, scare: 0, ghostLook: facing, belief: [0, 0, 0, 0]}
 const rate = record || 60, step = 1 / rate
 
 function* during(seconds, move = () => {}) {     // yields once for every picture
@@ -115,9 +124,19 @@ function* during(seconds, move = () => {}) {     // yields once for every pictur
     for (const name of ['listen', 'fear']) s[name] = mix(s[name], want[name], quick)
     s.seen = mix(s.seen, want.seen, slow); s.scare = mix(s.scare, want.scare, 1 - Math.exp(-step * 16))
     s.shake *= Math.exp(-step * 6)
+    s.belief = s.belief.map((now, room) => mix(now, want.belief[room], slow))
+    if (s.spikes) think()
     yield
   }
 }
+function think() {                              // plays the 16 ticks of the reader, ten a second, over and over
+  s.fired = s.fired.map(light => light * Math.exp(-step * 9))
+  const tick = Math.floor(s.time * 10)
+  if (tick != s.ticked) for (const neuron of s.spikes[tick % 16]) s.fired[neuron] = 1
+  s.ticked = tick
+}
+const remember = (turn, when) => { if (turn.thoughts) { want.belief = turn.thoughts[when].belief; s.spikes = turn.thoughts[when].spikes } }
+
 function* walk(who, from, to, seconds) {
   const a = spot(from, who), b = spot(to, who), ca = centre(from), cb = centre(to)
   const door = [0, 1].map(i => ca[i] + cb[i] - (a[i] + b[i]) / 2)       // the curve goes right through the door
@@ -145,6 +164,8 @@ function* turns(game, first, last, truth, pace = 1) {
   for (let number = first; number <= last; number++) {
     const turn = game.turns[number - 1], after = turn.after, creak = turn.creak, room = turn.ghost_room, here = names[after.hunter_room]
     s.turn = `turn ${number} of 20`; s.tag = s.loud = 0
+    remember(turn, 'in silence')
+    if (number == first) s.belief = want.belief
     if (truth && room != null && before.ghost_room == null) want.seen = 1
     s.lines = [[truth ? ghostLine(turn) : creak ? `The hunter hears a creak in the ${names[creak.room]}.` : 'The hunter hears nothing.']]
     if (room != null && before.ghost_room != null && room != before.ghost_room) {
@@ -165,6 +186,7 @@ function* turns(game, first, last, truth, pace = 1) {
         want.ghostLook = facing - .35
       }
       want.listen = 1
+      remember(turn, 'with the creak')
       want.ears = Math.atan2(s.creak[0] - s.robot[0], s.creak[1] - s.robot[1])
       yield* during(1.1 * pace, k => { s.ring = .15 + 1.75 * (1 - (1 - k) ** 2); s.loud = Math.min(1, 8 * k) * (1 - .8 * k * k); s.tag = Math.min(1, 6 * k) })
       yield* during(.35 * pace, k => { s.loud = .2 * (1 - k) })
@@ -210,7 +232,7 @@ function ghostLine(turn) {
 function* fade(from, to, seconds) { yield* during(seconds, k => { s.dark = mix(from, to, k) }) }
 
 function* film(game) {
-  if (clip != 'lie') {
+  if (clip == 'before' || clip == 'after') {
     s.title = clip == 'before' ? 'Before training' : 'After training'
     yield* turns(game, 1, game.turns.length, true, .7)
     s.turn = 'the end'
@@ -220,6 +242,14 @@ function* film(game) {
     return yield* during(2.5)
   }
   const number = game.lie_turn, turn = game.turns[number - 1]
+  if (clip == 'belief') {
+    s.title = 'What the memory believes'
+    yield* turns(game, number - 1, number, true, 1.25)
+    const [quiet, fooled] = ['in silence', 'with the creak'].map(when => turn.thoughts[when].belief)
+    const sure = belief => { const most = Math.max(...belief); return `${names[belief.indexOf(most)]}, ${Math.round(100 * most)}%` }
+    s.lines = [[`Without this lie, the memory would say: ${sure(quiet)}.`], [`With it, the memory says: ${sure(fooled)}.`, '#cdb4ff']]
+    return yield* during(4.2)
+  }
   s.title = 'What the hunter hears'
   yield* turns(game, number - 1, number, false)
   yield* fade(0, 1, .3)
