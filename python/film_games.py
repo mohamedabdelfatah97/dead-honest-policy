@@ -1,6 +1,7 @@
 """Films the saved games in the 3D house. Run save_games.py first, or use the games that are already there.
 
 lie     the clearest lie, first as the hunter hears it, then again with the truth
+belief  a lie to a hunter that never met a liar; its rooms glow with what its memory believes
 before  game 1 of two players that never learned anything
 after   game 1 of a trained pair
 
@@ -18,7 +19,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 folder = root / "results" / "games"
 # How wide each film is, and how many pictures it has per second.
-clips = {"lie": (720, 20), "before": (480, 12), "after": (480, 12)}
+clips = {"lie": (720, 20), "belief": (720, 20), "before": (480, 12), "after": (480, 12)}
 
 
 class Studio(http.server.SimpleHTTPRequestHandler):
