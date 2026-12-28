@@ -32,6 +32,20 @@ To find out, both players learned from scratch in four versions of the game, fiv
 
 The goals for this experiment were written down before it ran. Every single run is in [docs/results.md](docs/results.md).
 
+## What does the hunter believe?
+
+The hunter can't tell us where it thinks the ghost is. So we built a mind reader: a small spiking neural network, whose neurons send short pulses, a bit like brain cells. It looks only at the hunter's memory and guesses the ghost's room.
+
+![The rooms glow with the hunter's belief, and one fake creak moves it to the wrong room](results/games/belief.webp)
+
+*The violet glow is the reader's guess. This hunter grew up without lies. With one fake creak, the ghost seems to be in the Study, so the Library looks safe. That's where the ghost is. It's the clearest lie in 1,000 games, not a typical one.*
+
+- **Hunters that never met a liar fall for it.** One fake cuts the belief in the ghost's real room from 55% to 16%.
+- **Hunters that grew up with lies don't.** Their belief hardly moves.
+- **The reader shows what the memory holds, not real thoughts.** It missed one of our four goals: it had to be right in 75% of the turns for all five hunters, and for one it reached 73%.
+
+The whole test is in [docs/results.md](docs/results.md#what-a-lie-does-to-the-hunters-memory).
+
 ## Before and after training
 
 | Before | After |
@@ -61,6 +75,7 @@ Both are simply game number 1, not picked for being nice. The ghost happens to w
 - **Counting fakes.** The ghost fakes on about half of its turns, which sounded like a great result. But a ghost whose fakes make no sound does the same.
 - **Proving that the ghost lies cleverly.** Against hunters that trust every creak, faking in random rooms worked about as well. So we can say that lying helps, but not that the ghost knows where to lie.
 - **Unbeatable players.** New opponents, trained only to beat one player, still found big weak spots. Between very strong players, lying would probably help much less: about 4 points instead of 27.
+- **A better reader through spikes.** The spiking network reads the memory exactly as well as a normal one, not better.
 
 ## Run it yourself
 
@@ -82,5 +97,8 @@ And the experiments, in this order:
 .venv/bin/python python/test_lies.py     # how the lies work, about 6 minutes
 .venv/bin/python python/plot_lies.py     # draws the graph
 .venv/bin/python python/save_games.py    # saves the games shown above
-.venv/bin/python python/film_games.py    # films them, needs Chrome and ffmpeg
+.venv/bin/python python/read_lies.py     # what a lie does to the hunter's memory
+.venv/bin/python python/plot_belief.py   # draws that graph
+.venv/bin/python python/save_beliefs.py  # saves the game with the glowing rooms
+.venv/bin/python python/film_games.py    # films all of them, needs Chrome and ffmpeg
 ```
